@@ -1,655 +1,669 @@
-import React, { useState, useEffect } from 'react';
-import { useForm } from 'react-hook-form';
+import React, { useState, useEffect, useMemo } from 'react';
 import {
-  Send,
   CheckCircle,
-  MapPin,
-  Phone,
-  User,
-  Mail,
-  Home,
-  FileText,
-  AlertCircle,
-  ShieldCheck,
   MessageSquare,
-  Navigation,
   RotateCcw,
-  ExternalLink,
-  X,
+  ArrowRight,
+  ArrowLeft,
+  SunMedium,
+  Wifi,
+  ShoppingBag,
+  Building2,
+  Home,
+  Store,
+  Tractor,
+  Sparkles,
+  Camera,
+  Satellite,
 } from 'lucide-react';
-import { leadService } from '../../services/lead.service.js';
-import { getApiErrorMessage } from '../../services/api.js';
-import { LoadingSpinner } from '../common/LoadingSpinner.jsx';
 import {
-  CUSTOMER_TYPE_OPTIONS,
-  PREFERRED_CONTACT_OPTIONS,
-  SAN_JUAN_DEPARTMENTS,
   INITIAL_SERVICES,
+  SERVICE_CODES,
   COMPANY_CONFIG,
 } from '../../config/constants.js';
 
-export const LeadCaptureForm = ({ preselectedService = null, onOpenPrivacy }) => {
-  const [isSubmitting, setIsSubmitting] = useState(false);
-  const [submitSuccess, setSubmitSuccess] = useState(null);
-  const [globalError, setGlobalError] = useState(null);
-  const [geoLoading, setGeoLoading] = useState(false);
-  const [geoNotice, setGeoNotice] = useState('');
-  const [geoError, setGeoError] = useState(false);
-  const [mapType, setMapType] = useState('h'); // 'h' = Satélite con etiquetas, 'm' = Mapa callejero
+const PLACE_TYPE_OPTIONS = [
+  { id: 'Residencial', label: 'Residencial', subtitle: 'Casa o edificio', icon: Home },
+  { id: 'Comercial', label: 'Comercial', subtitle: 'Local u oficina', icon: Store },
+  { id: 'Rural', label: 'Rural', subtitle: 'Finca o campo', icon: Tractor },
+];
 
-  const {
-    register,
-    handleSubmit,
-    setValue,
-    watch,
-    reset,
-    formState: { errors },
-  } = useForm({
-    defaultValues: {
-      fullName: '',
-      phone: '',
-      email: '',
-      address: '',
-      locality: SAN_JUAN_DEPARTMENTS.includes(COMPANY_CONFIG.defaultLocality)
-        ? COMPANY_CONFIG.defaultLocality
-        : '',
-      province: 'San Juan',
-      customerType: 'HOGAR',
-      services: preselectedService ? [preselectedService] : ['STARLINK'],
-      latitude: null,
-      longitude: null,
-      locationReference: '',
-      description: '',
-      preferredContactMethod: 'WHATSAPP',
-      privacyAccepted: false,
-    },
-  });
+const STARLINK_POWER_OPTIONS = [
+  'Cableado eléctrico',
+  'Autogestionado con carga solar',
+  'Ambas (eléctrico + solar)',
+  'Independiente con almacenamiento de carga',
+];
 
-  const selectedServices = watch('services') || [];
-  const coordsLat = watch('latitude');
-  const coordsLng = watch('longitude');
-  const hasCoords = coordsLat !== null && coordsLat !== undefined && coordsLng !== null && coordsLng !== undefined;
+const STARLINK_SIGNAL_OPTIONS = [
+  'Sí, necesito replicar la señal',
+  'No, solo punto principal',
+  'Necesito asesoramiento',
+];
 
-  // Si cambia el preselectedService desde el catálogo, actualizar el formulario
+const CAMERA_POWER_OPTIONS = [
+  'Cableado eléctrico',
+  'Paneles solares',
+  'Ambas opciones',
+];
+
+const CAMERA_BRAND_OPTIONS = [
+  'Gadnic (Hogar / Comercio simple)',
+  'EZVIZ (Comercial Pro)',
+  'Hikvision (Industrial)',
+  'A definir con asesor',
+];
+
+const PURCHASE_MODE_OPTIONS = [
+  'Enlace directo (Afiliado Mercado Libre)',
+  'Compra asistida (con comisión por venta)',
+];
+
+const PURCHASE_ITEM_OPTIONS = [
+  'Antena Starlink',
+  'Cámaras de seguridad',
+  'Soportes / Routers / Accesorios',
+];
+
+export const LeadCaptureForm = ({ preselectedService = null }) => {
+  const [selectedServices, setSelectedServices] = useState(
+    preselectedService ? [preselectedService] : [SERVICE_CODES.STARLINK]
+  );
+  const [placeTypes, setPlaceTypes] = useState(['Residencial']);
+  const [starlinkPower, setStarlinkPower] = useState(STARLINK_POWER_OPTIONS[0]);
+  const [starlinkReplicateSignal, setStarlinkReplicateSignal] = useState(STARLINK_SIGNAL_OPTIONS[0]);
+  const [cameraPower, setCameraPower] = useState(CAMERA_POWER_OPTIONS[1]);
+  const [cameraBrand, setCameraBrand] = useState(CAMERA_BRAND_OPTIONS[3]);
+  const [purchaseMode, setPurchaseMode] = useState(PURCHASE_MODE_OPTIONS[0]);
+  const [purchaseItems, setPurchaseItems] = useState(['Antena Starlink']);
+  const [stepIndex, setStepIndex] = useState(0);
+
+  const isStarlinkSelected = selectedServices.includes(SERVICE_CODES.STARLINK);
+  const isCameraSelected = selectedServices.includes(SERVICE_CODES.CAMARAS_SOLARES);
+  const isSalesSelected = selectedServices.includes(SERVICE_CODES.REDES_CONECTIVIDAD);
+
+  // Construye dinámicamente la secuencia de pasos según los servicios seleccionados
+  const steps = useMemo(() => {
+    const list = [
+      { id: 'services', shortLabel: 'Servicios', title: '¿Qué servicio necesitás?' },
+      { id: 'place', shortLabel: 'Lugar', title: '¿Dónde será la instalación?' },
+    ];
+
+    if (isStarlinkSelected) {
+      list.push({ id: 'starlink', shortLabel: 'Starlink', title: 'Internet Satelital Starlink' });
+    }
+    if (isCameraSelected) {
+      list.push({ id: 'cameras', shortLabel: 'Cámaras', title: 'Cámaras de Seguridad' });
+    }
+    if (isSalesSelected) {
+      list.push({ id: 'sales', shortLabel: 'Equipos', title: 'Adquisición de Equipos' });
+    }
+
+    list.push({ id: 'summary', shortLabel: 'Enviar', title: 'Tu consulta está lista' });
+    return list;
+  }, [isStarlinkSelected, isCameraSelected, isSalesSelected]);
+
+  // Asegura que stepIndex siempre esté dentro de rango si cambian los servicios
+  const safeStepIndex = Math.min(stepIndex, steps.length - 1);
+  const currentStep = steps[safeStepIndex];
+  const progressPercent = ((safeStepIndex + 1) / steps.length) * 100;
+  const isFirstStep = safeStepIndex === 0;
+  const isLastStep = safeStepIndex === steps.length - 1;
+
+  // Si llega un servicio preseleccionado desde el catálogo, selecciona ese servicio y posiciona en el paso 1
   useEffect(() => {
-    if (preselectedService && !selectedServices.includes(preselectedService)) {
-      setValue('services', [...selectedServices, preselectedService]);
+    if (preselectedService) {
+      setSelectedServices([preselectedService]);
+      setStepIndex(0);
     }
-  }, [preselectedService, setValue]);
+  }, [preselectedService]);
 
-  // Manejador para togglear servicios en el multi-select
   const toggleService = (code) => {
-    if (selectedServices.includes(code)) {
-      if (selectedServices.length === 1) return; // Mínimo 1
-      setValue(
-        'services',
-        selectedServices.filter((s) => s !== code),
-        { shouldValidate: true }
-      );
-    } else {
-      setValue('services', [...selectedServices, code], { shouldValidate: true });
+    setSelectedServices((prev) => {
+      if (prev.includes(code)) {
+        if (prev.length === 1) return prev; // Mínimo 1
+        return prev.filter((s) => s !== code);
+      }
+      return [...prev, code];
+    });
+  };
+
+  const togglePlaceType = (id) => {
+    setPlaceTypes((prev) => {
+      if (prev.includes(id)) {
+        if (prev.length === 1) return prev; // Mínimo 1
+        return prev.filter((item) => item !== id);
+      }
+      return [...prev, id];
+    });
+  };
+
+  const togglePurchaseItem = (item) => {
+    setPurchaseItems((prev) => {
+      if (prev.includes(item)) {
+        if (prev.length === 1) return prev;
+        return prev.filter((x) => x !== item);
+      }
+      return [...prev, item];
+    });
+  };
+
+  const handleNext = () => {
+    if (!isLastStep) {
+      setStepIndex((prev) => Math.min(prev + 1, steps.length - 1));
     }
   };
 
-  // Geolocalización voluntaria
-  const handleGetLocation = () => {
-    if (!navigator.geolocation) {
-      setGeoError(true);
-      setGeoNotice('La geolocalización no está soportada por su navegador.');
-      return;
-    }
-    setGeoLoading(true);
-    setGeoError(false);
-    setGeoNotice('');
-
-    navigator.geolocation.getCurrentPosition(
-      (pos) => {
-        setValue('latitude', pos.coords.latitude);
-        setValue('longitude', pos.coords.longitude);
-        setGeoError(false);
-        setGeoNotice(`Ubicación detectada: ${pos.coords.latitude.toFixed(5)}, ${pos.coords.longitude.toFixed(5)}`);
-        setGeoLoading(false);
-      },
-      () => {
-        setGeoLoading(false);
-        setGeoError(true);
-        setGeoNotice('No se pudo obtener la ubicación o se denegó el permiso en el navegador.');
-      },
-      { timeout: 10000, enableHighAccuracy: true }
-    );
-  };
-
-  const handleClearLocation = () => {
-    setValue('latitude', null);
-    setValue('longitude', null);
-    setGeoNotice('');
-    setGeoError(false);
-  };
-
-  const onSubmit = async (data) => {
-    if (isSubmitting) return;
-
-    setIsSubmitting(true);
-    setGlobalError(null);
-
-    try {
-      const payload = {
-        fullName: data.fullName.trim(),
-        phone: data.phone.trim(),
-        email: data.email ? data.email.trim() : null,
-        address: data.address.trim(),
-        locality: data.locality.trim(),
-        province: data.province ? data.province.trim() : 'San Juan',
-        customerType: data.customerType,
-        services: data.services,
-        latitude: data.latitude ? Number(data.latitude) : null,
-        longitude: data.longitude ? Number(data.longitude) : null,
-        locationReference: data.locationReference ? data.locationReference.trim() : null,
-        description: data.description ? data.description.trim() : null,
-        preferredContactMethod: data.preferredContactMethod,
-        privacyAccepted: !!data.privacyAccepted,
-      };
-
-      const result = await leadService.submitPublicLead(payload);
-      setSubmitSuccess(result.data);
-    } catch (err) {
-      const msg = getApiErrorMessage(err, 'No se pudo enviar la solicitud. Por favor verifique los campos.');
-      setGlobalError(msg);
-    } finally {
-      setIsSubmitting(false);
+  const handleBack = () => {
+    if (!isFirstStep) {
+      setStepIndex((prev) => Math.max(prev - 1, 0));
     }
   };
 
   const handleReset = () => {
-    reset();
-    setSubmitSuccess(null);
-    setGlobalError(null);
+    setSelectedServices([SERVICE_CODES.STARLINK]);
+    setPlaceTypes(['Residencial']);
+    setStarlinkPower(STARLINK_POWER_OPTIONS[0]);
+    setStarlinkReplicateSignal(STARLINK_SIGNAL_OPTIONS[0]);
+    setCameraPower(CAMERA_POWER_OPTIONS[1]);
+    setCameraBrand(CAMERA_BRAND_OPTIONS[3]);
+    setPurchaseMode(PURCHASE_MODE_OPTIONS[0]);
+    setPurchaseItems(['Antena Starlink']);
+    setStepIndex(0);
   };
 
-  // Pantalla de Confirmación de Éxito
-  if (submitSuccess) {
-    const whatsappText = encodeURIComponent(
-      `Hola! Acabo de enviar una solicitud de presupuesto para ${submitSuccess.fullName} (ID de Solicitud: ${submitSuccess.id}). Me gustaría recibir más información.`
-    );
+  // Resumen estructurado para WhatsApp
+  const requirementsSummary = useMemo(() => {
+    const serviceNames = selectedServices
+      .map((code) => INITIAL_SERVICES.find((s) => s.code === code)?.name || code)
+      .join(', ');
 
-    return (
-      <section id="solicitar-presupuesto" className="py-20 bg-black text-white">
-        <div className="max-w-2xl mx-auto px-4 sm:px-6">
-          <div className="rounded-3xl bg-primary-900 border border-white/10 p-8 sm:p-12 text-center shadow-2xl space-y-6">
-            <div className="w-16 h-16 rounded-full bg-secondary-500/15 text-secondary-400 mx-auto flex items-center justify-center border border-secondary-500/30">
-              <CheckCircle className="w-8 h-8" />
-            </div>
+    const lines = [
+      `• Servicios: ${serviceNames}`,
+      `• Lugar de instalación: ${placeTypes.join(' / ')}`,
+    ];
 
-            <div className="space-y-2">
-              <h3 className="text-2xl sm:text-3xl font-extrabold text-white">
-                Solicitud registrada
-              </h3>
-              <p className="text-primary-300 text-sm sm:text-base">
-                Gracias, <strong className="text-white">{submitSuccess.fullName}</strong>. Nuestro equipo técnico se pondrá en contacto a la brevedad.
-              </p>
-            </div>
+    if (isStarlinkSelected) {
+      lines.push(`• Internet Satelital (Starlink):`);
+      lines.push(`   - Alimentación: ${starlinkPower}`);
+      lines.push(`   - Replicar señal: ${starlinkReplicateSignal}`);
+    }
 
-            <div className="p-4 rounded-2xl bg-black border border-white/10 max-w-md mx-auto text-left space-y-1">
-              <p className="text-xs uppercase font-mono tracking-wider text-primary-400">
-                Identificador de Solicitud (Lead ID):
-              </p>
-              <p className="font-mono text-sm sm:text-base font-bold text-brand-400 break-all select-all">
-                {submitSuccess.id}
-              </p>
-              <p className="text-[11px] text-primary-400">
-                Guardá este código para agilizar cualquier consulta.
-              </p>
-            </div>
+    if (isCameraSelected) {
+      lines.push(`• Cámaras de Seguridad:`);
+      lines.push(`   - Alimentación: ${cameraPower}`);
+      lines.push(`   - Marca / Línea: ${cameraBrand}`);
+    }
 
-            <div className="pt-2 flex flex-col sm:flex-row items-center justify-center gap-4">
-              <a
-                href={`https://wa.me/${COMPANY_CONFIG.whatsappNumber}?text=${whatsappText}`}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-6 py-3.5 rounded-xl text-sm font-semibold text-white bg-secondary-600 hover:bg-secondary-500 shadow-lg shadow-secondary-950/30 transition-colors"
-              >
-                <MessageSquare className="w-4 h-4" />
-                <span>Continuar por WhatsApp</span>
-              </a>
+    if (isSalesSelected) {
+      lines.push(`• Adquisición de equipos:`);
+      lines.push(`   - Modalidad: ${purchaseMode}`);
+      lines.push(`   - Equipos: ${purchaseItems.join(', ')}`);
+    }
 
-              <button
-                onClick={handleReset}
-                className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-5 py-3.5 rounded-xl text-sm font-semibold text-primary-200 hover:text-white bg-white/5 hover:bg-white/10 border border-white/15 transition-colors"
-              >
-                <RotateCcw className="w-4 h-4" />
-                <span>Nueva solicitud</span>
-              </button>
-            </div>
-          </div>
-        </div>
-      </section>
-    );
-  }
+    return lines.join('\n');
+  }, [
+    selectedServices,
+    placeTypes,
+    isStarlinkSelected,
+    starlinkPower,
+    starlinkReplicateSignal,
+    isCameraSelected,
+    cameraPower,
+    cameraBrand,
+    isSalesSelected,
+    purchaseMode,
+    purchaseItems,
+  ]);
+
+  const whatsappHref = useMemo(() => {
+    const message = [
+      'Hola! Quisiera solicitar información con el siguiente detalle:',
+      '',
+      requirementsSummary,
+    ].join('\n');
+    return `https://wa.me/${COMPANY_CONFIG.whatsappNumber}?text=${encodeURIComponent(message)}`;
+  }, [requirementsSummary]);
+
+  const getServiceIcon = (code) => {
+    if (code === SERVICE_CODES.STARLINK) return Satellite;
+    if (code === SERVICE_CODES.CAMARAS_SOLARES) return Camera;
+    return ShoppingBag;
+  };
 
   return (
-    <section id="solicitar-presupuesto" className="py-20 lg:py-24 bg-black text-white relative overflow-hidden">
-      <div className="absolute top-0 right-1/4 w-[420px] h-[420px] bg-brand-500/10 rounded-full blur-3xl pointer-events-none" />
-      <div className="absolute bottom-0 left-1/4 w-[380px] h-[380px] bg-secondary-500/10 rounded-full blur-3xl pointer-events-none" />
+    <section
+      id="solicitar-presupuesto"
+      className="py-12 sm:py-16 lg:py-20 bg-black text-white relative overflow-hidden"
+    >
+      <div className="absolute top-0 right-1/4 w-[380px] h-[380px] bg-brand-500/10 rounded-full blur-3xl pointer-events-none" />
+      <div className="absolute bottom-0 left-1/4 w-[340px] h-[340px] bg-secondary-500/10 rounded-full blur-3xl pointer-events-none" />
 
-      <div className="relative max-w-4xl mx-auto px-4 sm:px-6 lg:px-8">
-        {/* Form Title & Introduction */}
-        <div className="text-center space-y-3 mb-12">
-          <span className="inline-flex items-center gap-2 text-xs font-semibold tracking-widest text-secondary-300 uppercase bg-secondary-500/10 px-3.5 py-1.5 rounded-full border border-secondary-500/30">
-            <ShieldCheck className="w-4 h-4 text-secondary-400" /> Presupuesto sin cargo
-          </span>
-          <h2 className="text-3xl sm:text-4xl font-extrabold tracking-tight text-white">
-            Solicitá tu cotización técnica
+      <div className="relative max-w-3xl mx-auto px-4 sm:px-6 lg:px-8">
+        {/* Encabezado compacto */}
+        <div className="text-center space-y-2 mb-6 sm:mb-8">
+          <h2 className="text-2xl sm:text-3xl lg:text-4xl font-extrabold tracking-tight text-white">
+            Cotizá en segundos
           </h2>
-          <p className="text-sm sm:text-base text-primary-300 max-w-xl mx-auto">
-            Completá tus datos y un especialista evaluará tu instalación para casa, comercio o finca.
+          <p className="text-xs sm:text-sm text-primary-300 max-w-lg mx-auto">
+            Seleccioná tus requerimientos paso a paso y enviá tu consulta directa por WhatsApp.
           </p>
         </div>
 
-        {/* Card Form */}
-        <div className="rounded-3xl bg-primary-900 border border-white/10 p-6 sm:p-10 shadow-2xl">
-          {globalError && (
-            <div className="mb-6 p-4 rounded-xl bg-red-500/10 border border-red-500/40 text-red-300 text-sm flex items-start gap-3">
-              <AlertCircle className="w-5 h-5 text-red-400 shrink-0 mt-0.5" />
-              <span>{globalError}</span>
-            </div>
-          )}
-
-          <form onSubmit={handleSubmit(onSubmit)} className="space-y-8" noValidate>
-            {/* Paso 1: Servicios de Interés */}
-            <div className="space-y-3">
-              <div className="flex items-center justify-between">
-                <label className="block text-xs font-bold text-white uppercase tracking-wider">
-                  1. Servicios de Interés <span className="text-brand-400">*</span>
-                </label>
-                <span className="text-xs text-primary-400">Podés elegir más de uno</span>
-              </div>
-
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-                {INITIAL_SERVICES.map((s) => {
-                  const isChecked = selectedServices.includes(s.code);
+        {/* Tarjeta Wizard fluida sin scroll */}
+        <div className="rounded-3xl bg-primary-900 border border-white/10 shadow-2xl overflow-hidden flex flex-col">
+          {/* Barra superior de progreso y pasos clickeables */}
+          <div className="px-5 sm:px-8 pt-5 pb-4 bg-black/60 border-b border-white/10 space-y-3">
+            <div className="flex items-center justify-between gap-2 text-xs">
+              <span className="font-bold text-brand-400 uppercase tracking-wider">
+                Paso {safeStepIndex + 1} de {steps.length}
+              </span>
+              <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar">
+                {steps.map((step, idx) => {
+                  const isCurrent = idx === safeStepIndex;
+                  const isCompleted = idx < safeStepIndex;
                   return (
                     <button
-                      key={s.code}
+                      key={step.id}
                       type="button"
-                      onClick={() => toggleService(s.code)}
-                      className={`p-3.5 rounded-2xl text-left border text-sm font-semibold transition-all flex items-start justify-between gap-2 ${
-                        isChecked
-                          ? 'bg-secondary-500/15 border-secondary-500 text-white shadow-md shadow-secondary-500/10'
-                          : 'bg-black/60 border-white/10 text-primary-300 hover:border-white/25'
-                      }`}
-                    >
-                      <span>{s.name}</span>
-                      <span
-                        className={`w-5 h-5 rounded-md flex items-center justify-center shrink-0 border ${
-                          isChecked
-                            ? 'bg-secondary-500 border-secondary-400 text-black'
-                            : 'border-white/20 bg-primary-800'
+                      onClick={() => setStepIndex(idx)}
+                      className={`px-2.5 py-1 rounded-full text-[11px] font-semibold transition-all shrink-0 ${isCurrent
+                        ? 'bg-brand-400 text-black'
+                        : isCompleted
+                          ? 'bg-secondary-500/20 text-secondary-300 border border-secondary-500/35 hover:bg-secondary-500/30'
+                          : 'bg-white/5 text-primary-400 hover:text-white'
                         }`}
-                      >
-                        {isChecked && <CheckCircle className="w-3.5 h-3.5" />}
-                      </span>
+                    >
+                      {step.shortLabel}
                     </button>
                   );
                 })}
               </div>
-              {errors.services && (
-                <p className="text-xs text-red-400 mt-1">{errors.services.message}</p>
-              )}
             </div>
 
-            {/* Paso 2: Datos del Contacto */}
-            <div className="space-y-4 pt-6 border-t border-white/10">
-              <h3 className="text-xs font-bold text-white uppercase tracking-wider">
-                2. Datos de Contacto
-              </h3>
-
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
-                {/* Nombre y Apellido */}
-                <div>
-                  <label htmlFor="fullName" className="block text-xs font-semibold text-primary-200 mb-1.5">
-                    Nombre y Apellido <span className="text-brand-400">*</span>
-                  </label>
-                  <div className="relative">
-                    <User className="w-4 h-4 text-primary-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
-                    <input
-                      id="fullName"
-                      type="text"
-                      placeholder="Ej. Juan Pérez"
-                      className={`w-full pl-10 pr-4 py-3 rounded-xl bg-black border text-white placeholder-primary-500 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500 transition-all ${
-                        errors.fullName ? 'border-red-500 focus:ring-red-500' : 'border-white/15'
-                      }`}
-                      {...register('fullName', {
-                        required: 'El nombre y apellido son obligatorios',
-                        minLength: { value: 3, message: 'El nombre debe tener al menos 3 caracteres' },
-                      })}
-                    />
-                  </div>
-                  {errors.fullName && (
-                    <p className="text-xs text-red-400 mt-1">{errors.fullName.message}</p>
-                  )}
-                </div>
-
-                {/* Teléfono */}
-                <div>
-                  <label htmlFor="phone" className="block text-xs font-semibold text-primary-200 mb-1.5">
-                    Teléfono / WhatsApp <span className="text-brand-400">*</span>
-                  </label>
-                  <div className="relative">
-                    <Phone className="w-4 h-4 text-primary-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
-                    <input
-                      id="phone"
-                      type="tel"
-                      placeholder="Ej. 264 445-6677 o +54 9 264..."
-                      className={`w-full pl-10 pr-4 py-3 rounded-xl bg-black border text-white placeholder-primary-500 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500 transition-all ${
-                        errors.phone ? 'border-red-500 focus:ring-red-500' : 'border-white/15'
-                      }`}
-                      {...register('phone', {
-                        required: 'El teléfono es obligatorio para contactarte',
-                        minLength: { value: 6, message: 'Ingresá un número de teléfono válido' },
-                      })}
-                    />
-                  </div>
-                  {errors.phone && (
-                    <p className="text-xs text-red-400 mt-1">{errors.phone.message}</p>
-                  )}
-                </div>
-
-                {/* Correo Electrónico */}
-                <div>
-                  <label htmlFor="email" className="block text-xs font-semibold text-primary-200 mb-1.5">
-                    Correo Electrónico <span className="text-primary-400 font-normal">(Opcional)</span>
-                  </label>
-                  <div className="relative">
-                    <Mail className="w-4 h-4 text-primary-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
-                    <input
-                      id="email"
-                      type="email"
-                      placeholder="nombre@ejemplo.com"
-                      className="w-full pl-10 pr-4 py-3 rounded-xl bg-black border border-white/15 text-white placeholder-primary-500 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500 transition-all"
-                      {...register('email')}
-                    />
-                  </div>
-                </div>
-
-                {/* Preferencia de Contacto */}
-                <div>
-                  <label htmlFor="preferredContactMethod" className="block text-xs font-semibold text-primary-200 mb-1.5">
-                    Preferencia de contacto
-                  </label>
-                  <select
-                    id="preferredContactMethod"
-                    className="w-full px-4 py-3 rounded-xl bg-black border border-white/15 text-white text-sm focus:outline-none focus:ring-2 focus:ring-brand-500 transition-all"
-                    {...register('preferredContactMethod')}
-                  >
-                    {PREFERRED_CONTACT_OPTIONS.map((opt) => (
-                      <option key={opt.value} value={opt.value} className="bg-black">
-                        {opt.label}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-              </div>
+            {/* Progress bar */}
+            <div className="h-1.5 w-full rounded-full bg-white/10 overflow-hidden">
+              <div
+                className="h-full rounded-full bg-gradient-to-r from-brand-400 to-secondary-400 transition-all duration-300"
+                style={{ width: `${progressPercent}%` }}
+              />
             </div>
+          </div>
 
-            {/* Paso 3: Ubicación y Propiedad */}
-            <div className="space-y-4 pt-6 border-t border-white/10">
-              <h3 className="text-xs font-bold text-white uppercase tracking-wider">
-                3. Ubicación e Inmueble
-              </h3>
-
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-5">
-                {/* Tipo de Cliente */}
-                <div>
-                  <label htmlFor="customerType" className="block text-xs font-semibold text-primary-200 mb-1.5">
-                    Tipo de Inmueble <span className="text-brand-400">*</span>
-                  </label>
-                  <div className="relative">
-                    <Home className="w-4 h-4 text-primary-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
-                    <select
-                      id="customerType"
-                      className="w-full pl-10 pr-4 py-3 rounded-xl bg-black border border-white/15 text-white text-sm focus:outline-none focus:ring-2 focus:ring-brand-500 transition-all"
-                      {...register('customerType', { required: true })}
-                    >
-                      {CUSTOMER_TYPE_OPTIONS.map((opt) => (
-                        <option key={opt.value} value={opt.value} className="bg-black">
-                          {opt.label}
-                        </option>
-                      ))}
-                    </select>
-                  </div>
+          {/* Contenido del paso activo (altura equilibrada para evitar saltos/scroll) */}
+          <div
+            key={currentStep.id}
+            className="p-5 sm:p-8 flex-1 min-h-[340px] sm:min-h-[360px] flex flex-col justify-between gap-6"
+          >
+            {/* PASO 1: SERVICIOS */}
+            {currentStep.id === 'services' && (
+              <div className="space-y-4">
+                <div className="flex flex-wrap items-baseline justify-between gap-2">
+                  <h3 className="text-lg sm:text-xl font-bold text-white">
+                    {currentStep.title}
+                  </h3>
+                  <span className="text-xs text-primary-400">Podés elegir más de uno</span>
                 </div>
 
-                {/* Departamento (San Juan) */}
-                <div>
-                  <label htmlFor="locality" className="block text-xs font-semibold text-primary-200 mb-1.5">
-                    Departamento <span className="text-brand-400">*</span>
-                  </label>
-                  <div className="relative">
-                    <MapPin className="w-4 h-4 text-primary-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
-                    <select
-                      id="locality"
-                      className={`w-full pl-10 pr-4 py-3 rounded-xl bg-black border text-white text-sm focus:outline-none focus:ring-2 focus:ring-brand-500 transition-all ${
-                        errors.locality ? 'border-red-500' : 'border-white/15'
-                      }`}
-                      {...register('locality', { required: 'El departamento es obligatorio' })}
-                    >
-                      <option value="" className="bg-black text-primary-400">
-                        Seleccionar departamento
-                      </option>
-                      {SAN_JUAN_DEPARTMENTS.map((dept) => (
-                        <option key={dept} value={dept} className="bg-black text-white">
-                          {dept}
-                        </option>
-                      ))}
-                    </select>
-                  </div>
-                  {errors.locality && (
-                    <p className="text-xs text-red-400 mt-1">{errors.locality.message}</p>
-                  )}
-                </div>
-
-                {/* Dirección */}
-                <div>
-                  <label htmlFor="address" className="block text-xs font-semibold text-primary-200 mb-1.5">
-                    Dirección o Paraje <span className="text-brand-400">*</span>
-                  </label>
-                  <input
-                    id="address"
-                    type="text"
-                    placeholder="Ej. San Martín 450 o Ruta 5 Km 12"
-                    className={`w-full px-4 py-3 rounded-xl bg-black border text-white placeholder-primary-500 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500 transition-all ${
-                      errors.address ? 'border-red-500' : 'border-white/15'
-                    }`}
-                    {...register('address', { required: 'La dirección es obligatoria' })}
-                  />
-                  {errors.address && (
-                    <p className="text-xs text-red-400 mt-1">{errors.address.message}</p>
-                  )}
-                </div>
-              </div>
-
-              {/* Geolocalización Voluntaria */}
-              <div className="p-4 rounded-2xl bg-black/70 border border-white/10 space-y-3">
-                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-                  <div>
-                    <span className="text-xs font-semibold text-white block">
-                      Coordenadas geográficas (Opcional)
-                    </span>
-                    <span className="text-[11px] text-primary-400 block">
-                      Útil para validar línea de vista Starlink en fincas o zonas rurales.
-                    </span>
-                  </div>
-                  <div className="flex items-center gap-2 shrink-0">
-                    <button
-                      type="button"
-                      onClick={handleGetLocation}
-                      disabled={geoLoading}
-                      className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold text-secondary-300 bg-secondary-500/15 hover:bg-secondary-500/25 border border-secondary-500/35 transition-colors"
-                    >
-                      {geoLoading ? <LoadingSpinner size="sm" /> : <Navigation className="w-3.5 h-3.5" />}
-                      <span>{hasCoords ? 'Actualizar ubicación' : 'Compartir ubicación'}</span>
-                    </button>
-
-                    {hasCoords && (
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                  {INITIAL_SERVICES.map((s) => {
+                    const isChecked = selectedServices.includes(s.code);
+                    const Icon = getServiceIcon(s.code);
+                    return (
                       <button
+                        key={s.code}
                         type="button"
-                        onClick={handleClearLocation}
-                        className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-medium text-primary-300 hover:text-white bg-white/5 hover:bg-white/10 border border-white/10 transition-colors"
-                        title="Quitar ubicación"
+                        onClick={() => toggleService(s.code)}
+                        className={`p-4 rounded-2xl text-left border transition-all flex sm:flex-col justify-between items-center sm:items-start gap-3 ${isChecked
+                          ? 'bg-secondary-500/15 border-secondary-500 text-white shadow-md shadow-secondary-500/10'
+                          : 'bg-black/60 border-white/10 text-primary-300 hover:border-white/25 hover:text-white'
+                          }`}
                       >
-                        <X className="w-3.5 h-3.5" />
-                        <span className="hidden sm:inline">Quitar</span>
-                      </button>
-                    )}
-                  </div>
-                </div>
-
-                {geoNotice && (
-                  <p className={`text-xs ${geoError ? 'text-red-400' : 'text-secondary-400'}`}>
-                    {geoNotice}
-                  </p>
-                )}
-
-                {/* Vista previa interactiva de Google Maps para confirmar ubicación */}
-                {hasCoords && (
-                  <div className="rounded-xl overflow-hidden border border-secondary-500/35 bg-primary-900 space-y-0">
-                    <div className="px-3 py-2 bg-black/80 border-b border-white/10 flex flex-wrap items-center justify-between gap-2">
-                      <span className="text-[11px] font-medium text-primary-200 flex items-center gap-1.5">
-                        <MapPin className="w-3.5 h-3.5 text-secondary-400" />
-                        Confirmá tu ubicación en el mapa
-                      </span>
-
-                      <div className="flex items-center gap-2">
-                        <div className="inline-flex rounded-lg bg-white/5 p-0.5 border border-white/10 text-[11px]">
-                          <button
-                            type="button"
-                            onClick={() => setMapType('h')}
-                            className={`px-2 py-0.5 rounded-md font-medium transition-colors ${
-                              mapType === 'h'
-                                ? 'bg-brand-400 text-black'
-                                : 'text-primary-300 hover:text-white'
-                            }`}
+                        <div className="flex items-center sm:w-full sm:justify-between gap-3">
+                          <div
+                            className={`w-10 h-10 rounded-xl flex items-center justify-center shrink-0 ${isChecked
+                              ? 'bg-secondary-500 text-black'
+                              : 'bg-white/5 text-brand-400 border border-white/10'
+                              }`}
                           >
-                            Satélite
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() => setMapType('m')}
-                            className={`px-2 py-0.5 rounded-md font-medium transition-colors ${
-                              mapType === 'm'
-                                ? 'bg-brand-400 text-black'
-                                : 'text-primary-300 hover:text-white'
-                            }`}
+                            <Icon className="w-5 h-5" />
+                          </div>
+                          <span
+                            className={`hidden sm:flex w-5 h-5 rounded-md items-center justify-center border ${isChecked
+                              ? 'bg-secondary-500 border-secondary-400 text-black'
+                              : 'border-white/20 bg-primary-800'
+                              }`}
                           >
-                            Mapa
-                          </button>
+                            {isChecked && <CheckCircle className="w-3.5 h-3.5" />}
+                          </span>
                         </div>
 
-                        <a
-                          href={`https://www.google.com/maps?q=${coordsLat},${coordsLng}`}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className="inline-flex items-center gap-1 text-[11px] font-semibold text-brand-400 hover:text-brand-300 transition-colors"
+                        <div className="flex-1 sm:flex-none">
+                          <span className="text-sm font-bold block leading-snug">{s.name}</span>
+                          <span className="text-[11px] text-primary-400 block mt-0.5">{s.badge}</span>
+                        </div>
+
+                        <span
+                          className={`sm:hidden w-5 h-5 rounded-md flex items-center justify-center shrink-0 border ${isChecked
+                            ? 'bg-secondary-500 border-secondary-400 text-black'
+                            : 'border-white/20 bg-primary-800'
+                            }`}
                         >
-                          <span>Abrir</span>
-                          <ExternalLink className="w-3 h-3" />
-                        </a>
-                      </div>
-                    </div>
-
-                    <div className="relative w-full h-56 sm:h-64 bg-black">
-                      <iframe
-                        title="Confirmación de ubicación en Google Maps"
-                        src={`https://maps.google.com/maps?q=${coordsLat},${coordsLng}&t=${mapType}&z=16&ie=UTF8&iwloc=&output=embed`}
-                        className="w-full h-full border-0"
-                        loading="lazy"
-                        referrerPolicy="no-referrer-when-downgrade"
-                        allowFullScreen
-                      />
-                    </div>
-                  </div>
-                )}
-
-                <div>
-                  <label htmlFor="locationReference" className="block text-xs text-primary-400 mb-1">
-                    Referencias de acceso (Opcional):
-                  </label>
-                  <input
-                    id="locationReference"
-                    type="text"
-                    placeholder="Ej. Portón blanco, a 300m de la ruta"
-                    className="w-full px-3.5 py-2 rounded-xl bg-primary-900 border border-white/10 text-white placeholder-primary-500 text-xs focus:outline-none focus:border-brand-500"
-                    {...register('locationReference')}
-                  />
-                </div>
-              </div>
-
-              {/* Descripción */}
-              <div>
-                <label htmlFor="description" className="block text-xs font-semibold text-primary-200 mb-1.5">
-                  Detalles adicionales <span className="text-primary-400 font-normal">(Opcional)</span>
-                </label>
-                <div className="relative">
-                  <FileText className="w-4 h-4 text-primary-400 absolute left-3.5 top-3.5" />
-                  <textarea
-                    id="description"
-                    rows={3}
-                    placeholder="Contanos qué necesitás cubrir o si ya contás con equipamiento..."
-                    className="w-full pl-10 pr-4 py-2.5 rounded-xl bg-black border border-white/15 text-white placeholder-primary-500 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500 transition-all"
-                    {...register('description')}
-                  />
-                </div>
-              </div>
-            </div>
-
-            {/* Checkbox de Política de Privacidad */}
-            <div className="space-y-2 pt-2">
-              <label className="flex items-start gap-3 cursor-pointer">
-                <input
-                  type="checkbox"
-                  className="w-4 h-4 mt-0.5 rounded border-white/20 bg-black text-brand-500 focus:ring-brand-500 focus:ring-offset-black"
-                  {...register('privacyAccepted', {
-                    required: 'Debes aceptar la política de privacidad para enviar la solicitud',
+                          {isChecked && <CheckCircle className="w-3.5 h-3.5" />}
+                        </span>
+                      </button>
+                    );
                   })}
-                />
-                <span className="text-xs text-primary-300 leading-snug">
-                  Acepto la{' '}
+                </div>
+              </div>
+            )}
+
+            {/* PASO 2: TIPO DE LUGAR */}
+            {currentStep.id === 'place' && (
+              <div className="space-y-4">
+                <div className="flex flex-wrap items-baseline justify-between gap-2">
+                  <h3 className="text-lg sm:text-xl font-bold text-white flex items-center gap-2">
+                    <Building2 className="w-5 h-5 text-brand-400" />
+                    <span>{currentStep.title}</span>
+                  </h3>
+                  <span className="text-xs text-primary-400">Podés marcar más de uno</span>
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                  {PLACE_TYPE_OPTIONS.map((place) => {
+                    const active = placeTypes.includes(place.id);
+                    const Icon = place.icon;
+                    return (
+                      <button
+                        key={place.id}
+                        type="button"
+                        onClick={() => togglePlaceType(place.id)}
+                        className={`p-4 sm:p-5 rounded-2xl border transition-all flex sm:flex-col items-center sm:items-start justify-between gap-3 text-left ${active
+                          ? 'bg-brand-400 text-black border-brand-300 shadow-lg shadow-brand-500/15'
+                          : 'bg-black/60 border-white/10 text-primary-200 hover:border-white/25 hover:text-white'
+                          }`}
+                      >
+                        <div className="flex items-center gap-3 sm:w-full sm:justify-between">
+                          <div
+                            className={`w-10 h-10 rounded-xl flex items-center justify-center shrink-0 ${active ? 'bg-black text-brand-400' : 'bg-white/5 text-brand-400 border border-white/10'
+                              }`}
+                          >
+                            <Icon className="w-5 h-5" />
+                          </div>
+                          {active && <CheckCircle className="hidden sm:block w-5 h-5 text-black" />}
+                        </div>
+
+                        <div className="flex-1 sm:flex-none">
+                          <span className="text-sm sm:text-base font-bold block">{place.label}</span>
+                          <span
+                            className={`text-xs block ${active ? 'text-black/75 font-medium' : 'text-primary-400'
+                              }`}
+                          >
+                            {place.subtitle}
+                          </span>
+                        </div>
+
+                        {active && <CheckCircle className="sm:hidden w-5 h-5 text-black shrink-0" />}
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+            )}
+
+            {/* PASO DINÁMICO: STARLINK */}
+            {currentStep.id === 'starlink' && (
+              <div className="space-y-5">
+                <div className="flex items-center gap-2">
+                  <SunMedium className="w-5 h-5 text-brand-400 shrink-0" />
+                  <h3 className="text-lg sm:text-xl font-bold text-white">
+                    {currentStep.title}
+                  </h3>
+                </div>
+
+                {/* Alimentación */}
+                <div className="space-y-2">
+                  <p className="text-xs font-semibold text-primary-200 uppercase tracking-wider">
+                    Alimentación eléctrica
+                  </p>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                    {STARLINK_POWER_OPTIONS.map((opt) => {
+                      const active = starlinkPower === opt;
+                      return (
+                        <button
+                          key={opt}
+                          type="button"
+                          onClick={() => setStarlinkPower(opt)}
+                          className={`px-3.5 py-2.5 rounded-xl text-xs sm:text-sm font-medium border text-left transition-all flex items-center justify-between gap-2 ${active
+                            ? 'bg-secondary-500/15 border-secondary-500 text-white'
+                            : 'bg-black/60 border-white/10 text-primary-300 hover:border-white/25'
+                            }`}
+                        >
+                          <span>{opt}</span>
+                          {active && <CheckCircle className="w-4 h-4 text-secondary-400 shrink-0" />}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+
+                {/* Replicación de señal */}
+                <div className="space-y-2 pt-3 border-t border-white/10">
+                  <p className="text-xs font-semibold text-primary-200 uppercase tracking-wider flex items-center gap-1.5">
+                    <Wifi className="w-3.5 h-3.5 text-secondary-400" />
+                    ¿Necesitás replicar la señal?
+                  </p>
+                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                    {STARLINK_SIGNAL_OPTIONS.map((opt) => {
+                      const active = starlinkReplicateSignal === opt;
+                      return (
+                        <button
+                          key={opt}
+                          type="button"
+                          onClick={() => setStarlinkReplicateSignal(opt)}
+                          className={`px-3 py-2.5 rounded-xl text-xs font-medium border text-left sm:text-center transition-all ${active
+                            ? 'bg-secondary-500/15 border-secondary-500 text-white'
+                            : 'bg-black/60 border-white/10 text-primary-300 hover:border-white/25'
+                            }`}
+                        >
+                          {opt}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+              </div>
+            )}
+
+            {/* PASO DINÁMICO: CÁMARAS */}
+            {currentStep.id === 'cameras' && (
+              <div className="space-y-5">
+                <div className="flex items-center gap-2">
+                  <Camera className="w-5 h-5 text-secondary-400 shrink-0" />
+                  <h3 className="text-lg sm:text-xl font-bold text-white">
+                    {currentStep.title}
+                  </h3>
+                </div>
+
+                <div className="space-y-2">
+                  <p className="text-xs font-semibold text-primary-200 uppercase tracking-wider">
+                    Alimentación
+                  </p>
+                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                    {CAMERA_POWER_OPTIONS.map((opt) => {
+                      const active = cameraPower === opt;
+                      return (
+                        <button
+                          key={opt}
+                          type="button"
+                          onClick={() => setCameraPower(opt)}
+                          className={`px-3 py-2.5 rounded-xl text-xs sm:text-sm font-medium border text-left sm:text-center transition-all ${active
+                            ? 'bg-secondary-500/15 border-secondary-500 text-white'
+                            : 'bg-black/60 border-white/10 text-primary-300 hover:border-white/25'
+                            }`}
+                        >
+                          {opt}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+
+                <div className="space-y-2 pt-3 border-t border-white/10">
+                  <p className="text-xs font-semibold text-primary-200 uppercase tracking-wider">
+                    Línea de marca preferida
+                  </p>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                    {CAMERA_BRAND_OPTIONS.map((opt) => {
+                      const active = cameraBrand === opt;
+                      return (
+                        <button
+                          key={opt}
+                          type="button"
+                          onClick={() => setCameraBrand(opt)}
+                          className={`px-3.5 py-2.5 rounded-xl text-xs sm:text-sm font-medium border text-left transition-all flex items-center justify-between gap-2 ${active
+                            ? 'bg-secondary-500/15 border-secondary-500 text-white'
+                            : 'bg-black/60 border-white/10 text-primary-300 hover:border-white/25'
+                            }`}
+                        >
+                          <span>{opt}</span>
+                          {active && <CheckCircle className="w-4 h-4 text-secondary-400 shrink-0" />}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+              </div>
+            )}
+
+            {/* PASO DINÁMICO: ADQUISICIÓN DE EQUIPOS */}
+            {currentStep.id === 'sales' && (
+              <div className="space-y-5">
+                <div className="flex items-center gap-2">
+                  <ShoppingBag className="w-5 h-5 text-brand-400 shrink-0" />
+                  <h3 className="text-lg sm:text-xl font-bold text-white">
+                    {currentStep.title}
+                  </h3>
+                </div>
+
+                <div className="space-y-2">
+                  <p className="text-xs font-semibold text-primary-200 uppercase tracking-wider">
+                    Modalidad de compra
+                  </p>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                    {PURCHASE_MODE_OPTIONS.map((opt) => {
+                      const active = purchaseMode === opt;
+                      return (
+                        <button
+                          key={opt}
+                          type="button"
+                          onClick={() => setPurchaseMode(opt)}
+                          className={`px-3.5 py-2.5 rounded-xl text-xs sm:text-sm font-medium border text-left transition-all flex items-center justify-between gap-2 ${active
+                            ? 'bg-secondary-500/15 border-secondary-500 text-white'
+                            : 'bg-black/60 border-white/10 text-primary-300 hover:border-white/25'
+                            }`}
+                        >
+                          <span>{opt}</span>
+                          {active && <CheckCircle className="w-4 h-4 text-secondary-400 shrink-0" />}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+
+                <div className="space-y-2 pt-3 border-t border-white/10">
+                  <p className="text-xs font-semibold text-primary-200 uppercase tracking-wider">
+                    Equipos de interés
+                  </p>
+                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                    {PURCHASE_ITEM_OPTIONS.map((item) => {
+                      const active = purchaseItems.includes(item);
+                      return (
+                        <button
+                          key={item}
+                          type="button"
+                          onClick={() => togglePurchaseItem(item)}
+                          className={`px-3 py-2.5 rounded-xl text-xs font-medium border text-left sm:text-center transition-all ${active
+                            ? 'bg-secondary-500/15 border-secondary-500 text-white'
+                            : 'bg-black/60 border-white/10 text-primary-300 hover:border-white/25'
+                            }`}
+                        >
+                          {item}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+              </div>
+            )}
+
+            {/* PASO FINAL: ENVÍO DIRECTO POR WHATSAPP */}
+            {currentStep.id === 'summary' && (
+              <div className="flex-1 flex flex-col items-center justify-center text-center space-y-5 py-4">
+                <div className="w-16 h-16 rounded-2xl bg-secondary-500/15 border border-secondary-500/35 text-secondary-400 flex items-center justify-center">
+                  <Sparkles className="w-8 h-8" />
+                </div>
+
+                <div className="space-y-1.5 max-w-md">
+                  <h3 className="text-xl sm:text-2xl font-extrabold text-white">
+                    {currentStep.title}
+                  </h3>
+                  <p className="text-xs sm:text-sm text-primary-300 leading-relaxed">
+                    Tus requerimientos quedaron listos. Tocá el botón para abrir WhatsApp y enviarnos tu solicitud al instante.
+                  </p>
+                </div>
+
+                <div className="w-full max-w-md space-y-3 pt-1">
+                  <a
+                    href={whatsappHref}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="w-full py-3.5 sm:py-4 px-6 rounded-xl text-sm sm:text-base font-bold text-white bg-secondary-600 hover:bg-secondary-500 shadow-lg shadow-secondary-950/40 transition-all flex items-center justify-center gap-2"
+                  >
+                    <MessageSquare className="w-5 h-5" />
+                    <span>Solicitar información por WhatsApp</span>
+                  </a>
+
                   <button
                     type="button"
-                    onClick={onOpenPrivacy}
-                    className="text-brand-400 hover:text-brand-300 underline font-medium"
+                    onClick={handleReset}
+                    className="inline-flex items-center justify-center gap-1.5 text-xs font-semibold text-primary-400 hover:text-white transition-colors"
                   >
-                    política de privacidad y protección de datos
+                    <RotateCcw className="w-3.5 h-3.5" />
+                    <span>Volver a empezar</span>
                   </button>
-                  .
+                </div>
+              </div>
+            )}
+
+            {/* Barra de navegación inferior fija dentro de la tarjeta */}
+            <div className="pt-4 border-t border-white/10 flex items-center justify-between gap-3">
+              <button
+                type="button"
+                onClick={handleBack}
+                disabled={isFirstStep}
+                className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl text-xs sm:text-sm font-semibold text-primary-200 bg-white/5 hover:bg-white/10 border border-white/15 transition-colors disabled:opacity-30 disabled:pointer-events-none"
+              >
+                <ArrowLeft className="w-4 h-4" />
+                <span>Anterior</span>
+              </button>
+
+              {!isLastStep ? (
+                <button
+                  type="button"
+                  onClick={handleNext}
+                  className="inline-flex items-center gap-2 px-6 py-2.5 rounded-xl text-xs sm:text-sm font-bold text-black bg-brand-400 hover:bg-brand-300 shadow-md shadow-brand-500/20 transition-all"
+                >
+                  <span>{safeStepIndex === steps.length - 2 ? 'Finalizar' : 'Siguiente'}</span>
+                  <ArrowRight className="w-4 h-4" />
+                </button>
+              ) : (
+                <span className="text-[11px] text-primary-400">
+                  Podés tocar cualquier paso arriba para editar
                 </span>
-              </label>
-              {errors.privacyAccepted && (
-                <p className="text-xs text-red-400">{errors.privacyAccepted.message}</p>
               )}
             </div>
-
-            {/* Submit Button */}
-            <div>
-              <button
-                type="submit"
-                disabled={isSubmitting}
-                className="w-full py-4 px-6 rounded-xl text-base font-bold text-black bg-brand-400 hover:bg-brand-300 shadow-lg shadow-brand-500/20 transition-all disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2"
-              >
-                {isSubmitting ? (
-                  <>
-                    <LoadingSpinner size="md" />
-                    <span>Procesando solicitud...</span>
-                  </>
-                ) : (
-                  <>
-                    <Send className="w-4 h-4" />
-                    <span>Enviar solicitud de presupuesto</span>
-                  </>
-                )}
-              </button>
-            </div>
-          </form>
+          </div>
         </div>
       </div>
     </section>

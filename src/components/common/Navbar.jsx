@@ -8,7 +8,6 @@ export const Navbar = () => {
   const navLinks = [
     { label: 'Servicios', href: '#servicios' },
     { label: 'Aplicaciones', href: '#clientes' },
-    { label: 'Ventajas', href: '#beneficios' },
     { label: 'Proceso', href: '#como-funciona' },
     { label: 'FAQ', href: '#faq' },
   ];
@@ -23,7 +22,7 @@ export const Navbar = () => {
   };
 
   return (
-    <header className="sticky top-0 z-40 w-full glass-dark border-b border-white/10 transition-all">
+    <header className="sticky top-0 z-40 w-full bg-black border-b border-white/10 transition-all">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div className="flex items-center justify-between h-20">
           {/* Logo */}
@@ -102,7 +101,7 @@ export const Navbar = () => {
 
       {/* Mobile Menu Drawer */}
       {mobileMenuOpen && (
-        <div className="md:hidden border-t border-white/10 bg-black/95 backdrop-blur-md px-4 pt-3 pb-6 space-y-2 shadow-2xl">
+        <div className="md:hidden border-t border-white/10 bg-black px-4 pt-3 pb-6 space-y-2 shadow-2xl">
           {navLinks.map((link) => (
             <a
               key={link.label}

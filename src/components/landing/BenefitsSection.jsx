@@ -29,9 +29,7 @@ export const BenefitsSection = () => {
     <section id="beneficios" className="py-20 bg-white text-black border-t border-primary-100">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div className="text-center max-w-2xl mx-auto space-y-3 mb-14">
-          <span className="inline-block text-xs font-semibold tracking-widest text-secondary-700 uppercase bg-secondary-50 px-3.5 py-1.5 rounded-full border border-secondary-200">
-            Ventajas
-          </span>
+
           <h2 className="text-3xl sm:text-4xl font-extrabold text-black tracking-tight">
             Servicio técnico directo y confiable
           </h2>
@@ -50,9 +48,8 @@ export const BenefitsSection = () => {
                 className="p-6 rounded-2xl bg-primary-50 border border-primary-200/70 hover:border-secondary-500/40 hover:bg-white hover:shadow-md transition-all space-y-3"
               >
                 <div
-                  className={`w-11 h-11 rounded-xl bg-black flex items-center justify-center ${
-                    isGreen ? 'text-secondary-400' : 'text-brand-400'
-                  }`}
+                  className={`w-11 h-11 rounded-xl bg-black flex items-center justify-center ${isGreen ? 'text-secondary-400' : 'text-brand-400'
+                    }`}
                 >
                   <Icon className="w-5 h-5" />
                 </div>
