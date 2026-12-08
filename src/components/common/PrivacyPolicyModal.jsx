@@ -11,7 +11,7 @@ export const PrivacyPolicyModal = ({ isOpen, onClose }) => {
         {/* Header */}
         <div className="p-5 border-b border-slate-100 flex items-center justify-between bg-slate-50">
           <div className="flex items-center gap-2.5">
-            <div className="w-8 h-8 rounded-lg bg-brand-100 text-brand-600 flex items-center justify-center">
+            <div className="w-8 h-8 rounded-lg bg-black text-brand-400 flex items-center justify-center">
               <ShieldCheck className="w-5 h-5" />
             </div>
             <div>
@@ -69,7 +69,7 @@ export const PrivacyPolicyModal = ({ isOpen, onClose }) => {
             <p>
               De conformidad con la Ley de Protección de Datos Personales (Ley 25.326 y estándares internacionales), usted tiene derecho
               a solicitar el acceso, rectificación, actualización o supresión de sus datos de nuestros registros escribiendo a{' '}
-              <a href={`mailto:${COMPANY_CONFIG.email}`} className="text-brand-600 underline font-medium">
+              <a href={`mailto:${COMPANY_CONFIG.email}`} className="text-brand-700 underline font-medium">
                 {COMPANY_CONFIG.email}
               </a>.
             </p>
@@ -80,7 +80,7 @@ export const PrivacyPolicyModal = ({ isOpen, onClose }) => {
         <div className="p-4 border-t border-slate-100 bg-slate-50 flex justify-end">
           <button
             onClick={onClose}
-            className="px-5 py-2 rounded-xl bg-brand-600 hover:bg-brand-700 text-white font-medium text-sm transition-colors shadow-sm"
+            className="px-5 py-2 rounded-xl bg-brand-400 hover:bg-brand-300 text-black font-semibold text-sm transition-colors shadow-sm"
           >
             Entendido y Aceptar
           </button>

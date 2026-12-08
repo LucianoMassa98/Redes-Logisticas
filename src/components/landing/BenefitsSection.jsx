@@ -5,54 +5,59 @@ export const BenefitsSection = () => {
   const benefits = [
     {
       icon: Award,
-      title: 'Equipamiento de Primer Nivel',
-      description: 'Discos rígidos diseñados para videovigilancia 24/7, anclajes de antena de alta resistencia eólica y cables 100% cobre.',
+      title: 'Equipamiento Confiable',
+      description: 'Antenas de seguridad solares, soportes reforzados para Starlink y equipamiento de red preparado para exterior.',
     },
     {
       icon: Wrench,
-      title: 'Instalaciones Prolijas y Seguras',
-      description: 'Cero cables sueltos ni desprolijidades. Sellado estanco contra filtraciones en techos y fijaciones firmes a prueba de tormentas.',
+      title: 'Instalación Prolija',
+      description: 'Fijaciones firmes en altura, cableado ordenado y pasamuros sellados contra filtraciones y tormentas.',
     },
     {
       icon: Shield,
-      title: 'Garantía Real de Instalación',
-      description: 'Todos nuestros trabajos cuentan con garantía escrita en materiales y mano de obra para tu total tranquilidad.',
+      title: 'Red Segura',
+      description: 'Configuración protegida de tu red para distribuir Starlink con estabilidad y control de accesos.',
     },
     {
       icon: Headphones,
-      title: 'Soporte y Asistencia Técnica',
-      description: 'Te dejamos todas las aplicaciones configuradas en tus dispositivos y te asistimos ante cualquier duda operativa.',
+      title: 'Mantenimiento Técnico',
+      description: 'Soporte post-instalación, ajustes preventivos y asistencia directa para que todo funcione sin cortes.',
     },
   ];
 
   return (
-    <section id="beneficios" className="py-20 bg-slate-50 border-t border-slate-200">
+    <section id="beneficios" className="py-20 bg-white text-black border-t border-primary-100">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div className="text-center max-w-3xl mx-auto space-y-4 mb-16">
-          <span className="text-xs font-bold tracking-widest text-brand-600 uppercase bg-brand-50 px-3.5 py-1.5 rounded-full border border-brand-200">
-            Nuestra Propuesta de Valor
+        <div className="text-center max-w-2xl mx-auto space-y-3 mb-14">
+          <span className="inline-block text-xs font-semibold tracking-widest text-secondary-700 uppercase bg-secondary-50 px-3.5 py-1.5 rounded-full border border-secondary-200">
+            Ventajas
           </span>
-          <h2 className="text-3xl sm:text-4xl font-extrabold text-slate-900 tracking-tight">
-            Por qué elegir nuestro servicio técnico
+          <h2 className="text-3xl sm:text-4xl font-extrabold text-black tracking-tight">
+            Servicio técnico directo y confiable
           </h2>
-          <p className="text-base text-slate-600">
-            Combinamos conocimiento técnico, herramientas específicas y compromiso comercial para entregarte una solución confiable y duradera.
+          <p className="text-base text-primary-500">
+            Cuidamos cada detalle desde el asesoramiento inicial hasta el mantenimiento periódico.
           </p>
         </div>
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-8">
-          {benefits.map((b) => {
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
+          {benefits.map((b, idx) => {
             const Icon = b.icon;
+            const isGreen = idx % 2 === 1;
             return (
               <div
                 key={b.title}
-                className="p-6 rounded-2xl bg-white border border-slate-200/80 shadow-sm hover:shadow-md transition-all space-y-3"
+                className="p-6 rounded-2xl bg-primary-50 border border-primary-200/70 hover:border-secondary-500/40 hover:bg-white hover:shadow-md transition-all space-y-3"
               >
-                <div className="w-12 h-12 rounded-xl bg-brand-50 text-brand-600 flex items-center justify-center">
-                  <Icon className="w-6 h-6" />
+                <div
+                  className={`w-11 h-11 rounded-xl bg-black flex items-center justify-center ${
+                    isGreen ? 'text-secondary-400' : 'text-brand-400'
+                  }`}
+                >
+                  <Icon className="w-5 h-5" />
                 </div>
-                <h3 className="text-lg font-bold text-slate-900">{b.title}</h3>
-                <p className="text-xs text-slate-600 leading-relaxed">{b.description}</p>
+                <h3 className="text-base font-bold text-black">{b.title}</h3>
+                <p className="text-xs text-primary-500 leading-relaxed">{b.description}</p>
               </div>
             );
           })}

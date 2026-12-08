@@ -45,10 +45,16 @@ export const AdminLayout = () => {
   return (
     <div className="min-h-screen bg-slate-100 flex flex-col md:flex-row font-sans">
       {/* Mobile Top Header */}
-      <div className="md:hidden flex items-center justify-between p-4 bg-slate-900 text-white border-b border-slate-800">
+      <div className="md:hidden flex items-center justify-between p-4 bg-black text-white border-b border-white/10">
         <div className="flex items-center gap-2.5">
-          <Shield className="w-6 h-6 text-cyan-400" />
-          <span className="font-bold text-base tracking-tight">{COMPANY_CONFIG.name}</span>
+          <div className="h-11 w-16 overflow-hidden flex items-center justify-center">
+            <img
+              src="/logotipo.jpeg"
+              alt={COMPANY_CONFIG.name}
+              className="h-[155%] w-auto max-w-none object-contain mix-blend-lighten"
+            />
+          </div>
+          <span className="font-bold text-sm tracking-tight text-primary-200">Panel Comercial</span>
         </div>
         <button
           onClick={() => setSidebarOpen(!sidebarOpen)}
@@ -67,14 +73,18 @@ export const AdminLayout = () => {
       >
         <div className="space-y-6">
           {/* Logo Brand */}
-          <div className="flex items-center justify-between pb-4 border-b border-slate-800">
-            <Link to="/admin/dashboard" className="flex items-center gap-3">
-              <div className="w-9 h-9 rounded-xl bg-gradient-to-tr from-brand-600 to-cyan-400 text-white flex items-center justify-center shadow-md">
-                <Shield className="w-5 h-5" />
+          <div className="flex items-center justify-between pb-4 border-b border-white/10">
+            <Link to="/admin/dashboard" className="flex items-center gap-2.5">
+              <div className="h-12 w-16 overflow-hidden flex items-center justify-center shrink-0">
+                <img
+                  src="/logotipo.jpeg"
+                  alt={COMPANY_CONFIG.name}
+                  className="h-[155%] w-auto max-w-none object-contain mix-blend-lighten"
+                />
               </div>
               <div>
                 <span className="font-extrabold text-sm text-white block tracking-tight">Panel Comercial</span>
-                <span className="text-[10px] text-cyan-400 uppercase tracking-wider block font-semibold">
+                <span className="text-[10px] text-secondary-400 uppercase tracking-wider block font-semibold">
                   {user?.role === 'ADMIN' ? 'Administrador' : 'Asesor Comercial'}
                 </span>
               </div>

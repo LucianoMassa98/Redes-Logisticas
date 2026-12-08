@@ -20,7 +20,7 @@ export const LandingPage = () => {
   };
 
   return (
-    <div className="min-h-screen flex flex-col bg-slate-50 selection:bg-brand-500 selection:text-white">
+    <div className="min-h-screen flex flex-col bg-black text-white selection:bg-brand-400 selection:text-black">
       {/* Header público */}
       <Navbar />
 
@@ -28,10 +28,10 @@ export const LandingPage = () => {
         {/* Hero Principal */}
         <Hero />
 
-        {/* Catálogo de los 5 Servicios */}
+        {/* Catálogo de Servicios */}
         <ServicesCatalog onSelectService={handleSelectServiceFromCatalog} />
 
-        {/* Sección de Clientes Objetivo */}
+        {/* Casas, Comercios y Fincas */}
         <TargetClients />
 
         {/* Formulario Principal de Captación de Leads */}

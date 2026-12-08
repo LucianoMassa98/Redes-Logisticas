@@ -1,75 +1,68 @@
 import React from 'react';
-import { Home, Store, Building2, Hotel, Tractor } from 'lucide-react';
+import { Home, Store, Tractor } from 'lucide-react';
 
 export const TargetClients = () => {
   const clients = [
     {
       icon: Home,
-      title: 'Hogares y Residencias',
-      description: 'Tranquilidad total para tu familia. Cámaras perimetrales con visión nocturna, visualización en el celular y Wi-Fi sin cortes en todos los ambientes.',
+      title: 'Casas',
+      description: 'Red segura para distribuir Starlink en toda la vivienda y cámaras solares para proteger accesos y perímetros.',
       tag: 'Residencial',
     },
     {
       icon: Store,
-      title: 'Locales Comerciales',
-      description: 'Protección de mercadería, monitoreo de cajas y accesos, y conectividad estable para que nunca se caigan los cobros electrónicos ni la facturación.',
+      title: 'Comercios',
+      description: 'Conectividad satelital confiable con red protegida para cobros, operación diaria y vigilancia solar continua.',
       tag: 'Comercial',
     },
     {
-      icon: Building2,
-      title: 'Oficinas y Empresas',
-      description: 'Cableado de red categoría 6, Wi-Fi corporativo con red de invitados aislada y seguridad en depósitos y áreas de trabajo.',
-      tag: 'Corporativo',
-    },
-    {
-      icon: Hotel,
-      title: 'Hoteles y Alojamientos',
-      description: 'Cobertura Wi-Fi fluida en habitaciones y cabañas, configuración de streaming en Smart TVs y vigilancia en accesos, piscinas y cocheras.',
-      tag: 'Turismo',
-    },
-    {
       icon: Tractor,
-      title: 'Campos y Galpones Rurales',
-      description: 'Cámaras 100% solares sin cables para vigilar tranqueras y maquinaria, combinadas con internet Starlink para operar en cualquier punto remoto.',
-      tag: 'Agro & Industria',
+      title: 'Fincas',
+      description: 'Internet Starlink y antenas de seguridad solares 100% autónomas para campos, galpones y zonas sin red eléctrica.',
+      tag: 'Rural',
     },
   ];
 
   return (
-    <section id="clientes" className="py-20 bg-white">
+    <section id="clientes" className="py-20 bg-primary-50 text-black border-t border-primary-100">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div className="text-center max-w-3xl mx-auto space-y-4 mb-16">
-          <span className="text-xs font-bold tracking-widest text-brand-600 uppercase bg-brand-50 px-3.5 py-1.5 rounded-full border border-brand-200">
-            A Quiénes Ayudamos
+        <div className="text-center max-w-2xl mx-auto space-y-3 mb-14">
+          <span className="inline-block text-xs font-semibold tracking-widest text-secondary-700 uppercase bg-secondary-50 px-3.5 py-1.5 rounded-full border border-secondary-200">
+            Dónde trabajamos
           </span>
-          <h2 className="text-3xl sm:text-4xl font-extrabold text-slate-900 tracking-tight">
-            Soluciones adaptadas a cada tipo de propiedad
+          <h2 className="text-3xl sm:text-4xl font-extrabold text-black tracking-tight">
+            Redes seguras en casas, comercios y fincas
           </h2>
-          <p className="text-base text-slate-600">
-            Cada instalación cuenta con requerimientos particulares. Diseñamos la infraestructura adecuada para tu necesidad.
+          <p className="text-base text-primary-500">
+            Adaptamos cada instalación de Starlink y seguridad solar al entorno y nivel de cobertura que necesitás.
           </p>
         </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
-          {clients.map((client, index) => {
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-7">
+          {clients.map((client, idx) => {
             const Icon = client.icon;
+            const useGreen = idx === 2;
             return (
               <div
                 key={client.title}
-                className={`p-8 rounded-3xl bg-slate-50 border border-slate-200/80 hover:border-brand-300 hover:bg-brand-50/20 transition-all duration-200 space-y-4 ${
-                  index === 4 ? 'md:col-span-2 lg:col-span-1' : ''
-                }`}
+                className="p-8 rounded-3xl bg-white border border-primary-200/80 hover:border-secondary-500/40 hover:shadow-lg transition-all space-y-4"
               >
                 <div className="flex items-center justify-between">
-                  <div className="w-12 h-12 rounded-2xl bg-brand-100 text-brand-600 flex items-center justify-center">
-                    <Icon className="w-6 h-6" />
+                  <div className="w-12 h-12 rounded-2xl bg-black text-white flex items-center justify-center">
+                    <Icon className={`w-5 h-5 ${useGreen ? 'text-secondary-400' : 'text-brand-400'}`} />
                   </div>
-                  <span className="text-xs font-semibold px-2.5 py-1 rounded-full bg-slate-200/60 text-slate-700">
+                  <span
+                    className={`text-xs font-semibold px-3 py-1 rounded-full border ${
+                      useGreen
+                        ? 'bg-secondary-50 text-secondary-700 border-secondary-200'
+                        : 'bg-brand-50 text-brand-700 border-brand-200'
+                    }`}
+                  >
                     {client.tag}
                   </span>
                 </div>
-                <h3 className="text-xl font-bold text-slate-900">{client.title}</h3>
-                <p className="text-sm text-slate-600 leading-relaxed">{client.description}</p>
+                <h3 className="text-xl font-bold text-black">{client.title}</h3>
+                <p className="text-sm text-primary-500 leading-relaxed">{client.description}</p>
               </div>
             );
           })}

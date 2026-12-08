@@ -46,8 +46,12 @@ export const LoginPage = () => {
   return (
     <div className="min-h-screen bg-gradient-to-b from-navy-950 via-slate-900 to-navy-950 flex flex-col justify-center py-12 sm:px-6 lg:px-8 font-sans">
       <div className="sm:mx-auto sm:w-full sm:max-w-md text-center space-y-3">
-        <div className="w-14 h-14 rounded-2xl bg-gradient-to-tr from-brand-600 to-cyan-400 text-white mx-auto flex items-center justify-center shadow-xl shadow-brand-500/25">
-          <Shield className="w-8 h-8" />
+        <div className="h-24 w-32 mx-auto overflow-hidden flex items-center justify-center">
+          <img
+            src="/logotipo.jpeg"
+            alt={COMPANY_CONFIG.name}
+            className="h-[158%] w-auto max-w-none object-contain mix-blend-lighten"
+          />
         </div>
         <h2 className="text-2xl sm:text-3xl font-extrabold text-white tracking-tight">
           Panel de Administración
